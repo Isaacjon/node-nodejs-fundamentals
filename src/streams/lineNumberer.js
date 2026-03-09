@@ -2,22 +2,23 @@ import { Transform } from 'stream';
 
 const lineNumberer = () => {
   let lineNum = 1;
+  let buffer = '';
 
   const transform = new Transform({
     transform(chunk, encoding, callback) {
-      const str = chunk.toString();
-      const lines = str.split('\n');
+      buffer += chunk.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
 
-      for (let i = 0; i < lines.length; i++) {
-        if (i === lines.length - 1 && !str.endsWith('\n')) {
-          if (lines[i]) {
-            this.push(`${lineNum} | ${lines[i]}`);
-            lineNum++;
-          }
-          break;
-        }
-        this.push(`${lineNum} | ${lines[i]}\n`);
+      for (const line of lines) {
+        this.push(`${lineNum} | ${line}\n`);
         lineNum++;
+      }
+      callback();
+    },
+    flush(callback) {
+      if (buffer) {
+        this.push(`${lineNum} | ${buffer}\n`);
       }
       callback();
     },

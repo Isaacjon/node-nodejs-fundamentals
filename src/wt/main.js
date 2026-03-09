@@ -35,21 +35,26 @@ const main = async () => {
 
   const data = JSON.parse(await readFile(dataPath, 'utf-8'));
   const numWorkers = Math.max(1, Math.min(cpus().length, data.length));
-  const chunkSize = Math.ceil(data.length / numWorkers);
+  const chunkSize = Math.floor(data.length / numWorkers);
+  const remainder = data.length % numWorkers;
   const chunks = [];
 
+  let offset = 0;
   for (let i = 0; i < numWorkers; i++) {
-    const start = i * chunkSize;
-    const end = Math.min(start + chunkSize, data.length);
-    chunks.push(data.slice(start, end));
+    const length = chunkSize + (i < remainder ? 1 : 0);
+    const chunk = data.slice(offset, offset + length);
+    offset += length;
+    chunks.push({ chunk, length });
   }
 
   const sortedChunks = await Promise.all(
     chunks.map(
-      (chunk) =>
+      ({ chunk, length }) =>
         new Promise((resolve, reject) => {
-          const worker = new Worker(workerPath, { workerData: null, eval: false });
-          worker.postMessage(chunk);
+          const worker = new Worker(workerPath, {
+            workerData: { chunk, length },
+            eval: false,
+          });
           worker.on('message', (sorted) => {
             resolve(sorted);
             worker.terminate();

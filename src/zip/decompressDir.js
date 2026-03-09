@@ -36,14 +36,21 @@ const decompressDir = async () => {
 
   await mkdir(decompressedDir, { recursive: true });
 
-  for (const entry of entries) {
+  const sortedEntries = [...entries].sort((a, b) => {
+    const depthA = a.path.split('/').length;
+    const depthB = b.path.split('/').length;
+    if (depthA !== depthB) return depthA - depthB;
+    return a.path.localeCompare(b.path);
+  });
+
+  for (const entry of sortedEntries) {
     const fullPath = join(decompressedDir, entry.path);
 
     if (entry.type === 'directory') {
       await mkdir(fullPath, { recursive: true });
     } else {
-      const dir = join(fullPath, '..');
-      await mkdir(dir, { recursive: true });
+      const parentDir = join(fullPath, '..');
+      await mkdir(parentDir, { recursive: true });
       const content = Buffer.from(entry.content, 'base64');
       await writeFile(fullPath, content);
     }

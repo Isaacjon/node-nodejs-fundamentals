@@ -1,11 +1,15 @@
 import * as readline from 'readline';
+import { runProgress } from './progress.js';
 
 const interactive = () => {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
   const prompt = () => {
     rl.question('> ', (line) => {
-      const cmd = (line || '').trim().toLowerCase();
+      const input = (line || '').trim();
+      const parts = input.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
 
       switch (cmd) {
         case 'uptime':
@@ -17,6 +21,13 @@ const interactive = () => {
         case 'date':
           console.log(new Date().toISOString());
           break;
+        case 'progress':
+          rl.pause();
+          runProgress(args).then(() => {
+            rl.resume();
+            prompt();
+          });
+          return;
         case 'exit':
           console.log('Goodbye!');
           rl.close();

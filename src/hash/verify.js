@@ -1,6 +1,7 @@
 import { createReadStream } from 'fs';
 import { createHash } from 'crypto';
 import { readFile } from 'fs/promises';
+import { pipeline } from 'stream/promises';
 import { join } from 'path';
 
 const verify = async () => {
@@ -22,11 +23,7 @@ const verify = async () => {
       const hash = createHash('sha256');
       const stream = createReadStream(filePath);
 
-      await new Promise((resolve, reject) => {
-        stream.on('data', (chunk) => hash.update(chunk));
-        stream.on('end', resolve);
-        stream.on('error', reject);
-      });
+      await pipeline(stream, hash);
 
       const actualHash = hash.digest('hex');
       ok = actualHash === expectedHash;

@@ -17,9 +17,10 @@ const compressDir = async () => {
     throw new Error('FS operation failed');
   }
 
-  const collect = async (dirPath, relBase = '') => {
+  const rootName = 'toCompress';
+  const collect = async (dirPath, relBase = rootName, isRoot = true) => {
     const items = await readdir(dirPath, { withFileTypes: true });
-    const result = [];
+    const result = isRoot ? [{ path: rootName, type: 'directory' }] : [];
 
     for (const item of items) {
       const fullPath = join(dirPath, item.name);
@@ -27,7 +28,7 @@ const compressDir = async () => {
 
       if (item.isDirectory()) {
         result.push({ path: relPath, type: 'directory' });
-        result.push(...(await collect(fullPath, relPath)));
+        result.push(...(await collect(fullPath, relPath, false)));
       } else {
         const content = await readFile(fullPath);
         result.push({
@@ -40,7 +41,7 @@ const compressDir = async () => {
     return result;
   };
 
-  entries = await collect(toCompressDir);
+  entries = await collect(toCompressDir, rootName, true);
 
   const archiveData = JSON.stringify(entries);
   const { mkdir } = await import('fs/promises');
